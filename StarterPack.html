@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>스타터팩(StarterPack) - 현실 스킬 RPG</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8; /* 배경색: 밝은 푸른색 계열 */
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .app-container {
+            width: 100%;
+            max-width: 420px; /* 모바일 크기 제한 */
+            background: white;
+            border-radius: 2rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+            min-height: 800px;
+            /* 초기에는 메인 앱 화면을 숨깁니다. */
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+            display: none; /* JS로 제어하기 위해 초기에는 none으로 설정하되, 로드 시 flex/block 처리 */
+        }
+        .app-loaded {
+            opacity: 1;
+            transform: translateY(0);
+            display: block !important;
+        }
+        /* Custom Scrollbar for the app-container (if needed, but keeping it minimal) */
+        .quest-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .quest-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.3), 0 4px 6px -2px rgba(59, 130, 246, 0.05);
+        }
+        .rpg-badge {
+            background-color: #fef3c7; /* 밝은 노랑 (골드 느낌) */
+            color: #b45309; /* 어두운 주황 */
+            border: 2px solid #fcd34d;
+        }
+        /* Splash Screen Styling */
+        #splashScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #1e3a8a; /* 딥 블루 */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            transition: opacity 0.5s ease-in;
+            color: white;
+            opacity: 1; /* 기본값 */
+        }
+        .app-icon {
+            font-size: 8rem;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+<!-- 1. Splash Screen (앱 진입 화면) -->
+<div id="splashScreen">
+    <div class="app-icon text-yellow-300">
+        🧭
+    </div>
+    <h1 class="text-5xl font-extrabold mt-6">
+        StarterPack
+    </h1>
+    <p class="text-xl mt-2 text-blue-200">현실 스킬 RPG</p>
+    <!-- onclick 속성을 직접 추가하여 가장 확실하게 작동하도록 수정 -->
+    <button id="startButton" onclick="showMainApp()" class="mt-12 bg-yellow-400 text-blue-900 font-bold py-3 px-8 rounded-full shadow-lg hover:bg-yellow-300 transition duration-150 cursor-pointer">
+        앱 시작하기
+    </button>
+</div>
+
+<!-- 2. Main App Content -->
+<div id="app" class="app-container">
+    <!-- Header: App Title with Home Button -->
+    <header class="p-6 bg-blue-600 rounded-t-[2rem] flex justify-between items-start">
+        <div>
+            <h1 class="text-3xl font-extrabold text-white">
+                <span class="text-yellow-300">🎮</span> 스타터팩
+            </h1>
+            <p class="text-sm text-blue-200 mt-1">현실의 난이도를 낮춰주는 현실 RPG</p>
+        </div>
+        <!-- Home Button Added -->
+        <button onclick="goToSplashScreen()" class="text-white bg-blue-500 hover:bg-blue-400 p-2 rounded-lg transition duration-200 shadow-sm" title="처음 화면으로">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+            </svg>
+        </button>
+    </header>
+
+    <!-- Avatar / Status Section -->
+    <section class="p-6 bg-blue-500 shadow-lg relative">
+        <div class="flex items-center space-x-4">
+            <!-- Avatar Icon -->
+            <div class="text-5xl p-3 bg-white rounded-full shadow-lg">
+                🧑‍💻
+            </div>
+            <!-- Status Text -->
+            <div class="flex-1">
+                <p class="text-xs text-white opacity-80">신입 모험가</p>
+                <h2 class="text-2xl font-bold text-white mb-1">한울님</h2>
+                <div class="flex items-center space-x-2">
+                    <span id="levelDisplay" class="text-lg font-bold rpg-badge px-3 py-1 rounded-full">Lv. 1</span>
+                    <span id="titleDisplay" class="text-sm font-semibold rpg-badge px-3 py-1 rounded-full">미취득</span>
+                </div>
+            </div>
+            <!-- Coin/Reward Icon -->
+            <div class="text-right">
+                <div class="text-2xl text-yellow-300">💰</div>
+                <span class="text-lg font-bold text-white" id="coinDisplay">0</span>
+            </div>
+        </div>
+        <!-- XP Bar (Mockup) -->
+        <div class="mt-4">
+            <p class="text-xs text-blue-200">경험치 (XP)</p>
+            <div class="w-full bg-blue-400 rounded-full h-2.5">
+                <div id="xpBar" class="bg-yellow-300 h-2.5 rounded-full" style="width: 15%"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Quest List Section -->
+    <section class="p-6">
+        <h3 class="text-xl font-bold text-gray-800 mb-4">📜 오늘, 어떤 현실 스킬을 연마할까요?</h3>
+
+        <div class="space-y-4" id="questList">
+            <!-- Quest Card 1: 통화 포비아 -->
+            <div class="quest-card bg-white p-4 rounded-xl border border-blue-100 cursor-pointer shadow-md" onclick="openQuestModal('phone')" data-quest-id="phone">
+                <div class="flex items-center">
+                    <span class="text-4xl mr-4 p-2 bg-blue-100 rounded-lg">📞</span>
+                    <div class="flex-1">
+                        <p class="text-sm text-blue-600 font-semibold">통화 포비아 정복 시스템</p>
+                        <h4 class="text-lg font-bold text-gray-900">전화 던전 탈출 (Lv. 1)</h4>
+                    </div>
+                    <span class="text-sm font-bold text-yellow-600">XP +100</span>
+                </div>
+            </div>
+
+            <!-- Quest Card 2: 예절 가이드 -->
+            <div class="quest-card bg-white p-4 rounded-xl border border-gray-100 shadow-md cursor-pointer" onclick="openQuestModal('social')">
+                <div class="flex items-center">
+                    <span class="text-4xl mr-4 p-2 bg-pink-100 rounded-lg">🕊️</span>
+                    <div class="flex-1">
+                        <p class="text-sm text-pink-600 font-semibold">사회적 상황 대응</p>
+                        <h4 class="text-lg font-bold text-gray-900">사회적 이벤트 생존기 (장례/결혼)</h4>
+                    </div>
+                    <span class="text-sm font-bold text-yellow-600">XP +150</span>
+                </div>
+            </div>
+
+            <!-- Quest Card 3: 재테크 기초 -->
+            <div class="quest-card bg-white p-4 rounded-xl border border-gray-100 shadow-md cursor-pointer" onclick="openQuestModal('finance')">
+                <div class="flex items-center">
+                    <span class="text-4xl mr-4 p-2 bg-green-100 rounded-lg">📈</span>
+                    <div class="flex-1">
+                        <p class="text-sm text-green-600 font-semibold">재테크 기초 다지기</p>
+                        <h4 class="text-lg font-bold text-gray-900">초보 투자자의 길 (모의투자)</h4>
+                    </div>
+                    <span class="text-sm font-bold text-yellow-600">XP +120</span>
+                </div>
+            </div>
+
+            <!-- Quest Card 4: 교수님 메일 -->
+            <div class="quest-card bg-white p-4 rounded-xl border border-gray-100 shadow-md cursor-pointer" onclick="openQuestModal('email')">
+                <div class="flex items-center">
+                    <span class="text-4xl mr-4 p-2 bg-purple-100 rounded-lg">👨‍🏫</span>
+                    <div class="flex-1">
+                        <p class="text-sm text-purple-600 font-semibold">학교 커뮤니케이션</p>
+                        <h4 class="text-lg font-bold text-gray-900">교수님께 예의를 갖춰라 (AI 피드백)</h4>
+                    </div>
+                    <span class="text-sm font-bold text-yellow-600">XP +80</span>
+                </div>
+            </div>
+            
+             <!-- Quest Card 5: 청년정책 -->
+            <div class="quest-card bg-white p-4 rounded-xl border border-gray-100 shadow-md cursor-pointer" onclick="openQuestModal('policy')">
+                <div class="flex items-center">
+                    <span class="text-4xl mr-4 p-2 bg-yellow-100 rounded-lg">💸</span>
+                    <div class="flex-1">
+                        <p class="text-sm text-yellow-600 font-semibold">현실 혜택 찾기</p>
+                        <h4 class="text-lg font-bold text-gray-900">숨겨진 혜택 보물찾기</h4>
+                    </div>
+                    <span class="text-sm font-bold text-yellow-600">XP +200</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="mt-8 pt-4 border-t border-gray-100">
+             <h3 class="text-xl font-bold text-gray-800 mb-3">🗺️ 현실 기반 스토리 모드 (New!)</h3>
+             <div class="quest-card bg-white p-4 rounded-xl border-4 border-dashed border-red-300 shadow-xl cursor-default">
+                 <div class="flex items-center justify-between">
+                      <h4 class="text-lg font-bold text-red-600">첫 사회생활 100일 클리어</h4>
+                      <span class="text-sm font-bold text-red-400">D-95</span>
+                 </div>
+                 <p class="text-gray-500 text-sm mt-1">특정 현실 이벤트 발생 시 관련 퀘스트가 자동으로 열립니다.</p>
+             </div>
+        </div>
+    </section>
+
+</div>
+
+<!-- 3. Quest Simulation Screen (전화 던전 탈출 시뮬레이션) -->
+<div id="simulationScreen" class="app-container hidden p-0">
+    <div class="h-full bg-gray-100 flex flex-col justify-between">
+        <!-- Top Call Status Bar -->
+        <div class="bg-gray-800 text-white p-4 text-center rounded-t-2xl">
+            <p class="text-sm text-gray-400" id="simulationStatus">전화 던전 탈출 | 스테이지 1 - 배달 주문</p>
+            <p class="text-xl font-bold mt-1" id="callerName">치킨집 사장님</p>
+        </div>
+
+        <!-- Conversation Area -->
+        <div class="flex-1 p-6 overflow-y-auto space-y-4">
+            <!-- Initial AI Message -->
+            <div class="flex justify-start">
+                <div class="bg-blue-200 p-3 rounded-xl max-w-xs shadow-md">
+                    <p class="text-sm font-semibold">AI (사장님): "네, 치킨집입니다. 주문하시겠어요?"</p>
+                </div>
+            </div>
+            
+            <!-- User Input Placeholder -->
+            <div id="userResponseArea" class="flex flex-col space-y-2">
+                <p class="text-sm text-gray-600 font-semibold">당신의 응답을 선택하세요:</p>
+                <!-- These buttons will be generated by JS -->
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="p-4 bg-white border-t border-gray-200">
+            <button class="w-full bg-red-500 text-white font-bold py-4 rounded-full shadow-lg hover:bg-red-600 transition duration-150" onclick="endSimulation(false)">
+                통화 종료 (포기)
+            </button>
+        </div>
+    </div>
+</div>
+
+
+<!-- Modal for Quest Detail / Simulation Start -->
+<div id="questModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white p-6 rounded-2xl w-full max-w-sm transform transition-all shadow-2xl">
+        <div class="text-center">
+            <span id="modalIcon" class="text-5xl block mb-4"></span>
+            <h4 id="modalTitle" class="text-2xl font-bold text-gray-800 mb-2"></h4>
+            <p id="modalDescription" class="text-gray-600 mb-6"></p>
+            <p class="text-sm font-semibold text-yellow-600 mb-4">
+                보상: <span id="modalRewardXP"></span> XP
+                <span id="modalRewardText"></span>
+            </p>
+        </div>
+        
+        <div class="space-y-3">
+            <button class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 transition duration-150" onclick="startSimulation()">
+                시뮬레이션 시작 (AI 연습)
+            </button>
+            <button class="w-full bg-green-500 text-white font-bold py-3 rounded-xl hover:bg-green-600 transition duration-150" onclick="startRealMission()">
+                실전 미션 확인 (경험치 2배)
+            </button>
+            <button class="w-full bg-gray-200 text-gray-800 font-semibold py-3 rounded-xl hover:bg-gray-300 transition duration-150" onclick="closeQuestModal()">
+                돌아가기
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Firebase global variables initialization to prevent runtime errors if they are referenced later
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    const firebaseConfig = typeof __firebase_config !== 'undefined' ? __firebase_config : '{}';
+    const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : '';
+    
+    // --- Global State Mockup ---
+    let userState = {
+        level: 1,
+        xp: 15, // Starting XP
+        xpToNextLevel: 100, // XP needed to reach Lv. 2
+        title: "신입 모험가",
+        coins: 0
+    };
+    
+    // Global variable to hold the currently selected quest ID
+    let currentQuestId = null;
+
+    // Quest data structure to hold all quest details
+    const questData = {
+        'phone': {
+            title: '전화 던전 탈출',
+            description: '전화 공포증을 이겨내고, 자신감 있는 통화 스킬을 획득하세요! AI 시뮬레이션을 통해 실전처럼 연습할 수 있습니다.',
+            icon: '📞',
+            simXP: 10,
+            realXP: 100,
+            rewardTitle: '전화전사',
+            // Simulation specific data for phone quest
+            simulation: {
+                scenario: '치킨집 사장님',
+                steps: [
+                    {
+                        ai: "네, 치킨집입니다. 주문하시겠어요?",
+                        options: [
+                            { text: "후라이드 치킨 한 마리 시킬게요.", correct: true, nextStep: 1 },
+                            { text: "지금 영업하세요? 문 닫았나요?", correct: false, feedback: "영업 여부를 묻는 건 시간이 아까워요. 바로 주문하세요!", nextStep: 0 },
+                            { text: "아... 잠시만요... (뚝)", correct: false, feedback: "전화 던전 탈출 실패! 다시 시도하세요. (XP 획득 실패)", nextStep: 'end' }
+                        ]
+                    },
+                    {
+                        ai: "후라이드 한 마리요. 주소는 어떻게 되시나요?",
+                        options: [
+                            { text: "OO동 OOO호로 배달해주세요.", correct: true, nextStep: 2 },
+                            { text: "지난번에 시켰던 주소랑 똑같아요.", correct: false, feedback: "확실하게 주소를 말해주세요. 사장님이 헷갈릴 수 있어요.", nextStep: 1 },
+                        ]
+                    },
+                     {
+                        ai: "네, 알겠습니다. 총 2만원입니다. 30분 정도 걸릴 거예요.",
+                        options: [
+                            { text: "네, 감사합니다.", correct: true, nextStep: 'success' },
+                            { text: "너무 오래 걸리네요. 취소할게요.", correct: false, feedback: "취소는 신중하게! 배달 예상 시간은 현실이에요.", nextStep: 'end' },
+                        ]
+                    }
+                ]
+            }
+        },
+        'social': {
+            title: '사회적 이벤트 생존기',
+            description: '장례식, 결혼식 등 복잡한 사회적 예절을 퀴즈와 시뮬레이션으로 마스터하세요.',
+            icon: '🕊️',
+            simXP: 20,
+            realXP: 150,
+            rewardTitle: '예절의 달인'
+        },
+        // ... other quests data structure (simplified for this example)
+        'finance': { title: '초보 투자자의 길', icon: '📈', simXP: 15, realXP: 120, rewardTitle: '투자 초보 탈출러' },
+        'email': { title: '교수님께 예의를 갖춰라', icon: '👨‍🏫', simXP: 8, realXP: 80, rewardTitle: '메일링 마스터' },
+        'policy': { title: '숨겨진 혜택 보물찾기', icon: '💸', simXP: 25, realXP: 200, rewardTitle: '숨은 혜택 사냥꾼' }
+    };
+
+    let currentSimulationStep = 0; // Tracks the current step in the simulation
+
+    // --- Utility Functions ---
+    function updateUI() {
+        document.getElementById('levelDisplay').textContent = `Lv. ${userState.level}`;
+        document.getElementById('titleDisplay').textContent = userState.title || '신입 모험가';
+        document.getElementById('coinDisplay').textContent = userState.coins.toLocaleString();
+        
+        let xpPercent = (userState.xp / userState.xpToNextLevel) * 100;
+        if (xpPercent > 100) xpPercent = 100;
+        
+        document.getElementById('xpBar').style.width = `${xpPercent}%`;
+    }
+
+    function addXP(amount) {
+        userState.xp += amount;
+        console.log(`XP +${amount}. Current XP: ${userState.xp}`);
+        checkLevelUp();
+        updateUI();
+    }
+
+    function checkLevelUp() {
+        if (userState.xp >= userState.xpToNextLevel) {
+            userState.level += 1;
+            userState.xp = userState.xp - userState.xpToNextLevel; 
+            userState.xpToNextLevel = Math.floor(userState.xpToNextLevel * 1.5); 
+            
+            if (userState.level === 2 && userState.title === "신입 모험가") {
+                userState.title = "사회 초보자"; 
+                alertMessage("🎉 레벨업! Lv. 2 달성 및 '사회 초보자' 칭호를 획득했습니다!", "blue");
+            } else {
+                 alertMessage(`🎉 레벨업! 현재 레벨: Lv. ${userState.level}`, "blue");
+            }
+        }
+    }
+
+    // Custom Alert/Toast Message (instead of alert())
+    function alertMessage(message, color) {
+        let alertBox = document.createElement('div');
+        const colorMap = {
+            "blue": "bg-blue-500",
+            "green": "bg-green-500",
+            "yellow": "bg-yellow-500",
+            "red": "bg-red-500"
+        };
+        const bgColor = colorMap[color] || "bg-gray-700";
+        
+        alertBox.className = `fixed top-5 left-1/2 -translate-x-1/2 ${bgColor} text-white px-6 py-3 rounded-xl shadow-xl transition-all duration-300 ease-out opacity-0 z-[100]`;
+        alertBox.textContent = message;
+        document.body.appendChild(alertBox);
+
+        setTimeout(() => {
+            alertBox.classList.remove('opacity-0');
+        }, 10);
+        
+        setTimeout(() => {
+            alertBox.classList.add('opacity-0');
+            alertBox.addEventListener('transitionend', () => alertBox.remove());
+        }, 3000);
+    }
+    
+    // --- Screen Transition Functions ---
+    function showMainApp() {
+        console.log("Starting App...");
+        const splash = document.getElementById('splashScreen');
+        splash.style.opacity = '0';
+        
+        setTimeout(() => {
+            splash.style.display = 'none';
+        }, 500);
+
+        // Reset simulation screen
+        document.getElementById('simulationScreen').classList.add('hidden');
+        document.getElementById('simulationScreen').style.display = 'none'; // Ensure display is none
+        
+        const appElement = document.getElementById('app');
+        appElement.style.display = 'block'; // Make sure it's block before adding class
+        // Small delay to allow display:block to render before opacity transition
+        setTimeout(() => {
+            appElement.classList.add('app-loaded');
+        }, 50);
+        
+        updateUI();
+    }
+    
+    function goToSplashScreen() {
+        const appElement = document.getElementById('app');
+        const splash = document.getElementById('splashScreen');
+        const simElement = document.getElementById('simulationScreen');
+
+        // Hide App & Simulation Screen
+        appElement.classList.remove('app-loaded');
+        simElement.classList.add('hidden');
+        
+        setTimeout(() => {
+            appElement.style.display = 'none';
+            simElement.style.display = 'none';
+            
+            // Show Splash
+            splash.style.display = 'flex';
+            setTimeout(() => {
+                splash.style.opacity = '1';
+            }, 10);
+        }, 500);
+    }
+    
+    function showSimulationScreen() {
+        document.getElementById('app').style.display = 'none';
+        
+        const simElement = document.getElementById('simulationScreen');
+        simElement.style.display = 'flex';
+        simElement.classList.remove('hidden');
+    }
+
+    // --- Modal Functions ---
+    function openQuestModal(questId) {
+        const quest = questData[questId];
+        if (!quest) return;
+
+        currentQuestId = questId; 
+
+        document.getElementById('modalTitle').textContent = quest.title;
+        document.getElementById('modalDescription').textContent = quest.description;
+        document.getElementById('modalIcon').textContent = quest.icon;
+        document.getElementById('modalRewardXP').textContent = quest.realXP;
+        
+        document.getElementById('modalRewardText').textContent = quest.rewardTitle ? `, "${quest.rewardTitle}" 칭호` : '';
+
+        document.getElementById('questModal').classList.remove('hidden');
+        document.getElementById('questModal').classList.add('flex');
+    }
+
+    function closeQuestModal() {
+        document.getElementById('questModal').classList.add('hidden');
+        document.getElementById('questModal').classList.remove('flex');
+        currentQuestId = null; 
+    }
+
+    // Function for Simulation (Practice)
+    function startSimulation() {
+        closeQuestModal();
+        const quest = questData[currentQuestId];
+        
+        if (!quest || currentQuestId !== 'phone') {
+            // Only 'phone' simulation is implemented for now
+             alertMessage("이 퀘스트의 시뮬레이션은 아직 개발 중입니다. '전화 던전 탈출' 퀘스트를 이용해 보세요!", "yellow");
+             return;
+        }
+        
+        currentSimulationStep = 0;
+        document.getElementById('callerName').textContent = quest.simulation.scenario;
+        document.getElementById('simulationStatus').textContent = `${quest.title} | 스테이지 1 - 배달 주문`;
+        
+        showSimulationScreen();
+        
+        // Start the conversation
+        processSimulationStep();
+    }
+    
+    // Function to run the conversation step-by-step
+    function processSimulationStep() {
+        const quest = questData[currentQuestId];
+        const step = quest.simulation.steps[currentSimulationStep];
+        const conversationArea = document.querySelector('#simulationScreen .flex-1.p-6');
+        const responseArea = document.getElementById('userResponseArea');
+        
+        // Add AI's turn to conversation area
+        if (step) {
+            const aiBubble = document.createElement('div');
+            aiBubble.className = 'flex justify-start';
+            aiBubble.innerHTML = `
+                <div class="bg-blue-200 p-3 rounded-xl max-w-xs shadow-md">
+                    <p class="text-sm font-semibold">AI (${quest.simulation.scenario}): "${step.ai}"</p>
+                </div>
+            `;
+            conversationArea.appendChild(aiBubble);
+            
+            // Scroll to bottom
+            conversationArea.scrollTop = conversationArea.scrollHeight;
+            
+            // Clear and create response buttons
+            responseArea.innerHTML = '<p class="text-sm text-gray-600 font-semibold mb-2">당신의 응답을 선택하세요:</p>';
+            step.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.className = 'bg-white text-gray-800 border border-gray-300 font-semibold py-2 px-4 rounded-lg text-sm hover:bg-gray-100 transition duration-100 text-left';
+                button.textContent = option.text;
+                button.onclick = () => handleUserResponse(option, index);
+                responseArea.appendChild(button);
+            });
+        }
+    }
+    
+    // Function to handle user selecting an option
+    function handleUserResponse(option, index) {
+        const conversationArea = document.querySelector('#simulationScreen .flex-1.p-6');
+        const responseArea = document.getElementById('userResponseArea');
+        const quest = questData[currentQuestId];
+        
+        // Display user's response
+        const userBubble = document.createElement('div');
+        userBubble.className = 'flex justify-end';
+        userBubble.innerHTML = `
+            <div class="bg-green-300 p-3 rounded-xl max-w-xs shadow-md">
+                <p class="text-sm font-semibold">${option.text}</p>
+            </div>
+        `;
+        conversationArea.appendChild(userBubble);
+        conversationArea.scrollTop = conversationArea.scrollHeight;
+        
+        // Handle result
+        if (option.correct) {
+            if (option.nextStep === 'success') {
+                // Final step success
+                setTimeout(() => {
+                    alertMessage(`✅ 퀘스트 성공! 전화 던전에서 탈출하셨습니다! (+${quest.simXP} XP)`, "green");
+                    endSimulation(true);
+                }, 1000);
+            } else {
+                // Advance to next step
+                currentSimulationStep = option.nextStep;
+                responseArea.innerHTML = '<p class="text-sm text-gray-600 font-semibold mb-2">AI 응답을 기다리는 중...</p>'; // Loading state
+                setTimeout(processSimulationStep, 1500); // Wait for AI response
+            }
+        } else {
+            // Incorrect response
+            setTimeout(() => {
+                alertMessage(`⚠️ 오답! 피드백: ${option.feedback}`, "red");
+                endSimulation(false);
+            }, 1000);
+        }
+    }
+    
+    // Function to end simulation and return to main app
+    function endSimulation(success) {
+        const quest = questData[currentQuestId];
+        
+        if (success) {
+            addXP(quest.simXP); 
+            userState.coins += 5; // Small coin reward for simulation
+            updateUI();
+        }
+        
+        document.getElementById('simulationScreen').style.display = 'none';
+        showMainApp(); // Return to quest list
+    }
+
+    // Function for Real Mission (Full Reward)
+    function startRealMission() {
+        closeQuestModal();
+        const quest = questData[currentQuestId];
+        
+        if (!quest) return;
+        
+        addXP(quest.realXP);
+        userState.coins += 10; 
+        
+        if (userState.title === "신입 모험가" || userState.title === "사회 초보자") {
+             userState.title = quest.rewardTitle;
+        }
+
+        updateUI(); 
+
+        alertMessage(`🏆 실전 미션 성공! ${quest.title} 완료! (+${quest.realXP} XP, 10 💰)`, "blue");
+    }
+
+
+    // --- Initialization ---
+    // DOMContentLoaded 이벤트를 사용하여 DOM 로드 후 안전하게 이벤트 리스너를 연결합니다.
+    document.addEventListener('DOMContentLoaded', function() {
+        // 혹시 inline onclick이 작동하지 않을 경우를 대비한 추가 리스너
+        const startBtn = document.getElementById('startButton');
+        if(startBtn) {
+            startBtn.addEventListener('click', showMainApp);
+        }
+        
+        // Initial setup for the UI
+        updateUI();
+    });
+</script>
+
+</body>
+</html>
